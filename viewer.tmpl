@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>GapBench · 停测期间的 CO₂ 预测</title>
+<style>
+:root{--ink:#18302f;--dim:#516864;--paper:#f5f6f2;--line:#dae2dd;--green:#006c61;--orange:#ad481b;--plum:#71519c}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1236px;margin:auto;padding:20px 30px 38px}
+header,.row,.brand,.switch,.steps,.tools,.legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.row{justify-content:space-between}header{padding-bottom:16px;border-bottom:1px solid #cfdad4}
+.brand{font-size:21px;font-weight:770;letter-spacing:-.6px}.brand svg{width:36px;height:32px}
+.kicker{font:600 12px/1.6 ui-monospace,monospace;letter-spacing:.07em;color:var(--green)}
+h1,h2,p{margin:0}h1{font-size:clamp(28px,3.3vw,44px);line-height:1.3;letter-spacing:-.04em;margin-bottom:8px}
+h2{font-size:19px;line-height:1.35}p,small,footer{color:var(--dim)}small,footer{font-size:13px}
+.hero{margin:26px 0 22px}.hero p{max-width:730px}.hero em{font-style:normal;color:var(--green)}
+button,select{font:inherit;background:white;color:inherit;border:1px solid #cdd9d3;border-radius:8px;padding:7px 12px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled),select:hover{background:#f1f7f4;border-color:#79a69c}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #277bc7;outline-offset:3px}
+.switch{padding:4px;border-radius:12px;background:#e3e9e4;gap:1px;flex-wrap:nowrap}
+.switch button{background:transparent;border-color:transparent;font-weight:650;padding-inline:17px}
+.switch button[aria-pressed=true]{background:#13594f;color:white}
+.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:21px;min-width:0}
+.workspace{display:grid;grid-template-columns:minmax(0,2.15fr) minmax(315px,1fr);gap:16px}
+.tools{justify-content:space-between;margin-bottom:11px}.steps{gap:5px}.steps button{font-size:18px;padding:4px 12px}
+.steps select{font-size:14px;font-weight:600}.steps label{margin-right:3px;color:var(--dim);font-size:14px}
+#reveal{font-weight:600;font-size:14px;color:var(--green);border-color:#bbd3cb;background:#eff8f5}
+#range{width:100%;accent-color:var(--green);margin:0;cursor:pointer;display:block}
+.mini{margin-top:5px;font-size:13px;color:var(--dim);gap:6px}
+.numbers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:18px 0 10px;background:#f7f9f7;border:1px solid #edf1ed;border-radius:12px;padding:13px 0}
+.numbers div{padding-left:15px}.numbers div+div{border-left:1px solid var(--line)}
+.numbers b{display:block;font-size:clamp(20px,2.2vw,29px);letter-spacing:-.02em;line-height:1.4;font-weight:650}
+.forecast{color:var(--orange)}.truth{color:var(--green)}.post{color:var(--plum)}
+.legend{font-size:13px;color:var(--dim);gap:5px 18px}.legend b{margin-right:4px}
+.plot{position:relative}.plot svg{display:block;width:100%;overflow:visible;touch-action:pan-y}
+#overview svg{cursor:crosshair}.plot output{position:absolute;pointer-events:none;color:white;background:#142d2ce8;border-radius:6px;padding:5px 10px;top:6px;font-size:12px;max-width:calc(100% - 10px)}
+[hidden]{display:none!important}.band,.absent{display:inline-block;width:15px;height:12px;vertical-align:-1px;border-radius:2px;background:#fce5c1}
+.absent{background:repeating-linear-gradient(-45deg,#cdd6d4 0 2px,#eff2f2 2px 5px)}
+.blurb{font-size:14px;margin-top:13px;padding-top:12px;border-top:1px solid var(--line)}
+.method-intro{font-size:14px;margin:7px 0 14px}.model{display:block;text-align:left;width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);margin:7px 0}
+.model[aria-pressed=true]{background:#edf8f4;border-color:#118170;box-shadow:inset 3px 0 #00766a}
+.model strong{font-size:18px}.model span{font-weight:600}.track{display:block;height:5px;background:#e1e9e6;margin:7px 0 4px;border-radius:4px}
+.track i{display:block;height:100%;background:#82a9a0;border-radius:4px}.model[aria-pressed=true] i{background:var(--green)}
+#linear{font-size:14px;background:#f6f3fa;color:#5d4384;border-radius:9px;padding:10px 12px;margin-top:12px}
+#linear p{color:inherit;font-size:13px}#worst{width:100%;font-size:14px;font-weight:600;margin-top:12px}
+.wide{margin-top:16px}.wide p{margin:5px 0;font-size:14px}#export{font-size:14px}
+footer{margin-top:20px;display:grid;grid-template-columns:1fr 1fr;gap:30px}
+footer b{display:block;color:var(--ink);font-size:14px;margin-bottom:3px}
+@media(max-width:930px){.workspace{grid-template-columns:1fr}.panel{padding:17px}.hero{margin:20px 0 14px}.switch button{padding-inline:22px}}
+@media(max-width:610px){main{padding:14px 12px 30px}.panel{padding:14px;border-radius:13px}.kicker{font-size:10px}.brand{font-size:19px}.brand svg{width:29px}
+header{gap:4px}.hero p{font-size:14px}.numbers{grid-template-columns:1fr 1fr;row-gap:10px;margin-top:11px;padding:9px 0}.numbers div{padding-left:10px}.numbers div:nth-child(3){border-left:0}.numbers b{font-size:23px}
+.steps{width:100%;justify-content:space-between}.steps button{flex:1}.steps select{padding-inline:6px}#reveal{width:100%}
+.switch{width:100%}.switch button{flex:1;padding:5px 3px}.mini{font-size:12px}.legend{font-size:12px;gap:4px 12px}
+footer{grid-template-columns:1fr;gap:12px}h2{font-size:18px}}
+@media(max-width:365px){.steps label{font-size:12px}.steps button{padding:3px 6px}.kicker{letter-spacing:0}.steps select{font-size:13px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand"><svg viewBox="0 0 40 32" aria-hidden="true"><path d="M2 27 13 7l7 13L28 4l10 23" fill="none" stroke="#006c61" stroke-width="3.5" stroke-linejoin="round"/><path d="M12 27h16" stroke="#ad481b" stroke-width="3" stroke-dasharray="4 3"/></svg>GapBench</div>
+  <span class="kicker">NOAA · MAUNA LOA　/　2020</span>
+</header>
+<noscript>请在浏览器中启用 JavaScript。页面内置观测与预测结果，无需联网。</noscript>
+<div class="hero row">
+  <div><h1>停测 <em id="horizon">1 天</em>，最后一天能估准吗？</h1>
+  <p>在真实的 CO₂ 日均记录里模拟停测。模型只用停测前的观测，预测最后一天的浓度。单位为百万分之一（ppm）。</p></div>
+  <div class="switch" role="group" aria-label="模拟停测时长">
+    <button data-days="1">1 天</button><button data-days="3">3 天</button><button data-days="7">7 天</button>
+  </div>
+</div>
+<div class="workspace">
+<section class="panel" aria-label="单次停测回放">
+  <div class="tools">
+    <div class="steps"><label for="dates">停测首日</label>
+      <button id="prev" aria-label="上一例">←</button><select id="dates"></select><button id="next" aria-label="下一例">→</button>
+    </div>
+    <button id="reveal">隐藏实测与后续数据</button>
+  </div>
+  <input id="range" type="range" min="0" step="1" aria-label="按停测日期浏览案例">
+  <div class="row mini"><span id="span"></span><span id="position"></span></div>
+  <div class="numbers" aria-live="polite">
+    <div><small id="method"></small><b class="forecast" id="estimate"></b></div>
+    <div><small>当天实测</small><b class="truth" id="actual"></b></div>
+    <div><small>预测减实测</small><b id="error"></b></div>
+    <div><small>事后插值</small><b class="post" id="post"></b></div>
+  </div>
+  <div class="legend">
+    <span><b class="truth">●</b>实测</span><span><b class="forecast">◆</b>当天预测</span>
+    <span id="postKey"><b class="post">□</b>事后插值</span><span><b class="band"></b>模拟停测</span><span><b class="absent"></b>原始缺测</span>
+  </div>
+  <div class="plot" id="detail"><output hidden></output></div>
+  <p class="blurb" id="note"></p>
+</section>
+<section class="panel" aria-label="平均绝对误差比较">
+  <div class="row"><h2>三种在线预测</h2><small id="sample"></small></div>
+  <p class="method-intro">按平均绝对误差（MAE）从小到大排列。条越短越准。点选方法，查看同一天的预测。</p>
+  <div id="methods" role="group" aria-label="在线方法"></div>
+  <div id="linear">
+    <div class="row"><strong>事后插值</strong><strong id="postMAE"></strong></div>
+    <p>用到恢复日的读数，停测时还算不出来。这里只作参考，不参与排名。</p>
+  </div>
+  <button id="worst"></button>
+</section>
+</div>
+<section class="panel wide">
+  <div class="row">
+    <h2>全年日均浓度 <small>CO₂ · ppm</small></h2>
+    <button id="export">导出案例 CSV ↓</button>
+  </div>
+  <p id="coverage"></p>
+  <div class="plot" id="overview"><output hidden></output></div>
+  <small>点击曲线可跳到最近的可用预测日。斜纹表示原数据未提供该日读数，橙色表示本次模拟停测。</small>
+</section>
+<footer>
+  <div><b>案例如何选取</b>每个案例前至少有 60 条历史观测。停测前一天、模拟停测期间和恢复日都要有真实读数。不同案例可能重叠，三种时长的可用日期也不同。切换时长时，自动定位到最接近的预测日。</div>
+  <div><b>如何读这些数字</b>只评估停测的最后一天，其他日期不补值。正误差表示估高，负误差表示估低。页面按显示精度四舍五入，CSV 保留计算结果。来源为 NOAA 茂纳洛亚站 2020 年 CO₂ 日均观测。</div>
+</footer>
+</main>
+<script type="application/json" id="readings">__GAPBENCH_DATA__</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const {values, groups, summary} = JSON.parse($('readings').textContent);
+const labels = {hold:'沿用前一天', median:'七次观测中位数', ridge:'多步岭回归'};
+const methods = Object.keys(labels);
+const iso = i => new Date(Date.UTC(2020, 0, i+1)).toISOString().slice(0,10);
+const md = i => iso(i).slice(5).replace('-','/');
+const fixed = x => x.toFixed(3);
+const signed = x => (x > 0 ? '+' : '') + fixed(x);
+const peak = Math.max(...Object.values(summary).flatMap(s => methods.map(m => s[m].mae)));
+const measured = values.filter(v => v !== null).length;
+let days = 1, method = 'ridge', revealed = true, index = 0;
+const rows = () => groups[days];
+const current = () => rows()[index];
+function nearest(day) {
+  return rows().reduce((best, r, i, list) =>
+    Math.abs(r.target-day) < Math.abs(list[best].target-day) ? i : best, 0);
+}
+function largest() {
+  const miss = r => Math.abs(r[method]-r.actual);
+  return rows().reduce((best, r, i, list) => miss(r)>miss(list[best]) ? i : best, 0);
+}
+function changeDays(n) {
+  const anchor = current().target;
+  days = n;
+  index = nearest(anchor);
+  $('horizon').textContent = n + ' 天';
+  document.querySelectorAll('[data-days]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.days===n)));
+  $('dates').replaceChildren(...rows().map((r, i) => new Option(iso(r.start), String(i))));
+  $('range').max = rows().length-1;
+  $('sample').textContent = rows().length+' 个案例 · ppm';
+  const stats = summary[n];
+  const buttons = [...methods].sort((a,b) => stats[a].mae-stats[b].mae).map(m => {
+    const b = document.createElement('button');
+    b.className = 'model';
+    b.dataset.method = m;
+    const s = stats[m];
+    b.innerHTML = '<span class="row"><span>'+labels[m]+'</span><strong>'+fixed(s.mae)+'</strong></span>'+
+      '<span class="track"><i style="width:'+100*s.mae/peak+'%"></i></span>'+
+      '<small>均方根误差 '+fixed(s.rmse)+'　平均偏差 '+signed(s.bias)+'</small>';
+    b.onclick = () => { method = m; update(); };
+    return b;
+  });
+  $('methods').replaceChildren(...buttons);
+  $('postMAE').textContent = 'MAE '+fixed(stats.linear.mae);
+  $('export').textContent = '导出 '+n+' 天组的 '+rows().length+' 个案例（含实测）↓';
+  update();
+}
+function go(i) {
+  index = Math.max(0,Math.min(rows().length-1,i));
+  update();
+}
+function update() {
+  const r = current();
+  const before = r.start-1, after = r.target+1;
+  $('dates').value = index;
+  $('range').value = index;
+  $('range').setAttribute('aria-valuetext', iso(r.start));
+  $('prev').disabled = index === 0;
+  $('next').disabled = index === rows().length-1;
+  $('span').textContent = '已知至 '+md(before)+'　预测 '+md(r.target)+'　恢复 '+md(after);
+  $('position').textContent = (index+1)+' / '+rows().length;
+  $('reveal').textContent = revealed ? '隐藏实测与后续数据' : '揭晓实测与事后插值';
+  $('reveal').setAttribute('aria-expanded',String(revealed));
+  $('method').textContent = labels[method];
+  $('estimate').textContent = fixed(r[method]);
+  $('actual').textContent = revealed ? r.actual.toFixed(2) : '—';
+  $('error').textContent = revealed ? signed(r[method]-r.actual) : '—';
+  $('post').textContent = revealed ? fixed(r.linear) : '—';
+  $('postKey').hidden = !revealed;
+  $('linear').hidden = !revealed;
+  document.querySelectorAll('[data-method]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.method===method)));
+  $('worst').textContent = '查看'+labels[method]+'的最大绝对误差 →';
+  const rule = {
+    hold:'把停测前一天的浓度直接作为预测。',
+    median:'取停测前最近 7 个有读数的观测日，按浓度排序，选中间的数。',
+    ridge:'根据过去读数的变化和观测间隔，直接估计 '+days+' 天后的浓度变化。'
+  }[method];
+  $('note').textContent = rule + (revealed ?
+    ' 图中的虚线恢复了被隐藏的真实曲线。事后插值还用到了 '+md(after)+' 的读数 '+values[after].toFixed(2)+' ppm。' :
+    ' 目前只展示 '+md(before)+' 及之前的读数和预测点。揭晓后可对照实测。');
+  $('coverage').textContent = measured+' 天有实测，'+(values.length-measured)+' 天原本就缺测。'+
+    (revealed ? '全年曲线保留所有原始缺口。' : '为避免提前看到答案，停测首日及以后的读数已隐藏。');
+  draw();
+}
+
+// A null day breaks the path. Revealing a case restores only measured values.
+function plot(id, overview) {
+  const host = $(id), r = current();
+  const tip = host.querySelector('output');
+  tip.hidden = true;
+  const width = Math.max(230,Math.floor(host.clientWidth));
+  const height = overview ? 155 : 263;
+  const left = 43, right = width-16, top = 23, bottom = height-30;
+  const minDay = overview ? 0 : r.start - (width<440 ? 9 : 14);
+  const maxDay = overview ? values.length-1 : Math.min(values.length-1, r.target+5);
+  const step = (right-left)/(maxDay-minDay+1);
+  const x = i => left+(i-minDay+.5)*step;
+  const reading = i => revealed || i<r.start ? values[i] : null;
+  const visible = [r[method]];
+  if (revealed) visible.push(r.linear);
+  for (let i=minDay; i<=maxDay; i++) if (reading(i)!==null) visible.push(reading(i));
+  const low = Math.min(...visible), high = Math.max(...visible);
+  const interval = [0.1,0.2,0.5,1,2,3,5,10].find(t => (high-low)/t <= (overview ? 3 : 5)) || 10;
+  const base = Math.floor((low-.08)/interval), ceil = Math.ceil((high+.08)/interval);
+  const y = v => bottom-(bottom-top)*(v/interval-base)/(ceil-base);
+  const yLabel = v => interval<1 ? v.toFixed(1) : v.toFixed(0);
+  const actualColor = '#086c64', forecastColor = '#b44919', postColor = '#7550a0';
+  const hatch = 'missing-'+id;
+  const blocks = ['<defs><pattern id="'+hatch+'" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M-1 1L1-1 M0 5L5 0 M4 6L6 4" stroke="#afbfbe" stroke-width="1.4"/></pattern></defs>'];
+  const label = (px,py,text,anchor='middle',fill='#526b67') =>
+    blocks.push('<text x="'+px+'" y="'+py+'" fill="'+fill+'" text-anchor="'+anchor+'" font-size="11.5">'+text+'</text>');
+  function shade(px,w,fill) {
+    blocks.push('<rect x="'+px+'" y="'+top+'" width="'+w+'" height="'+(bottom-top)+'" fill="'+fill+'"/>');
+  }
+  function line(x1,y1,x2,y2,color,stroke=1,dash='') {
+    blocks.push('<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+color+'" stroke-width="'+stroke+'" stroke-dasharray="'+(dash||'none')+'"/>');
+  }
+  function dot(i,v,radius,color) {
+    blocks.push('<circle cx="'+x(i)+'" cy="'+y(v)+'" r="'+radius+'" fill="'+color+'" stroke="white" stroke-width="'+(overview?0:1.25)+'"/>');
+  }
+  const l = x(r.start)-step/2, w = step*days;
+  shade(l,w,'#fce8c9');
+  for (let i=minDay; i<=maxDay; i++) {
+    if (values[i]===null && (revealed || i<r.start)) shade(x(i)-step/2,Math.max(1,step),'url(#'+hatch+')');
+  }
+  for (let k=base;k<=ceil;k++) {
+    const yy = y(k*interval);
+    line(left,yy,right,yy,'#dce5e0');
+    label(left-7,yy+4,yLabel(k*interval),'end');
+  }
+  label(left-7,14,'ppm','end');
+  if (overview) {
+    for (let i=0;i<12;i+=width<540?3:1) {
+      const d=(Date.UTC(2020,i,1)-Date.UTC(2020,0,1))/86400000;
+      label(x(d),bottom+20,(i+1)+'月','start');
+    }
+  } else {
+    const tickStep = Math.ceil(47/step);
+    for (let i=r.target; i>=minDay; i-=tickStep) label(x(i),bottom+20,md(i),'middle',i===r.target?forecastColor:'#526b67');
+    for (let i=r.target+tickStep; i<=maxDay; i+=tickStep) label(x(i),bottom+20,md(i));
+    label(Math.min(right-32,l+w/2),14,'停测 '+days+' 天','middle',forecastColor);
+  }
+  let path='', hiddenPath='';
+  const isolated=[];
+  for (let i=minDay;i<=maxDay;i++) {
+    const value = reading(i);
+    if (value===null) continue;
+    if (i>minDay && reading(i-1)!==null) {
+      const segment = 'M'+x(i-1)+' '+y(reading(i-1))+'L'+x(i)+' '+y(value);
+      if (!overview && i>=r.start && i<=r.target+1) hiddenPath+=segment;
+      else path+=segment;
+    }
+    if ((i===minDay || reading(i-1)===null) && (i===maxDay || reading(i+1)===null)) isolated.push(i);
+  }
+  const pen = overview ? 1.55 : 2.3;
+  blocks.push('<path d="'+path+'" fill="none" stroke="'+actualColor+'" stroke-width="'+pen+'" stroke-linecap="round"/>');
+  if (hiddenPath) blocks.push('<path d="'+hiddenPath+'" stroke-dasharray="4 5" fill="none" stroke="'+actualColor+'" stroke-width="1.8"/>');
+  if (overview) {
+    isolated.forEach(i=>dot(i,reading(i),1.8,actualColor));
+  } else {
+    for (let i=minDay;i<=maxDay;i++) if (reading(i)!==null) dot(i,reading(i),i===r.target?5:3.5,actualColor);
+  }
+  const tx=x(r.target), ty=y(r[method]);
+  if (overview) {
+    line(tx,top,tx,bottom,forecastColor,1.2,'3 3');
+    label(Math.min(right-18,Math.max(left+18,tx)),14,md(r.target),'middle',forecastColor);
+  } else if (revealed) {
+    line(tx,y(r.actual),tx,ty,forecastColor,1.5,'3 3');
+    blocks.push('<rect x="'+(tx-6)+'" y="'+(y(r.linear)-6)+'" width="12" height="12" fill="none" stroke="'+postColor+'" stroke-width="2"/>');
+  }
+  const size = overview ? 4.5 : 7;
+  blocks.push('<path d="M'+tx+' '+(ty-size)+'l'+size+' '+size+' -'+size+' '+size+' -'+size+' -'+size+'Z" fill="'+forecastColor+'" stroke="white" stroke-width="1.2"/>');
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 '+width+' '+height);
+  svg.setAttribute('role','img');
+  svg.setAttribute('aria-label',(overview?'全年':'局部')+' CO₂ 浓度，'+iso(r.target)+' 预测 '+fixed(r[method])+' ppm'+(revealed?'，实测 '+r.actual+' ppm':'，实测已隐藏'));
+  svg.innerHTML = blocks.join('');
+  const pick = e => {
+    const rect=svg.getBoundingClientRect();
+    return Math.max(minDay,Math.min(maxDay,Math.floor((width*(e.clientX-rect.left)/rect.width-left)/step)+minDay));
+  };
+  svg.onpointermove = svg.onpointerdown = e => {
+    const i = pick(e);
+    const v = reading(i);
+    tip.textContent = iso(i)+'　'+(v!==null ? v.toFixed(2)+' ppm' : !revealed && i>=r.start ? '已隐藏' : '原始缺测')+
+      (i===r.target?'　预测 '+fixed(r[method]):'');
+    tip.hidden=false;
+    tip.style.left=Math.max(3,Math.min(width-tip.offsetWidth-3,x(i)-tip.offsetWidth/2))+'px';
+  };
+  svg.onpointerleave = svg.onpointercancel = () => { tip.hidden=true; };
+  if (overview) svg.onclick = e => go(nearest(pick(e)));
+  host.replaceChildren(svg,tip);
+}
+function draw() { plot('detail', false); plot('overview', true); }
+function download() {
+  const records = [['start','target','days','actual','hold','median','ridge','linear_posthoc','selected_method','selected_error_ppm']];
+  for (const r of rows()) {
+    records.push([iso(r.start),iso(r.target),days,r.actual,r.hold,r.median,r.ridge,r.linear,method,(r[method]-r.actual).toFixed(6)]);
+  }
+  const blob = new Blob(['\ufeff'+records.map(line=>line.join(',')).join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'gapbench-2020-'+days+'d-'+method+'.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+document.querySelectorAll('[data-days]').forEach(b=>b.onclick=()=>changeDays(+b.dataset.days));
+$('prev').onclick = () => go(index-1);
+$('next').onclick = () => go(index+1);
+$('dates').onchange = e => go(+e.target.value);
+$('range').oninput = e => go(+e.target.value);
+$('reveal').onclick = () => { revealed=!revealed; update(); };
+$('worst').onclick = () => { revealed=true; go(largest()); };
+$('export').onclick = download;
+index = largest();
+changeDays(days);
+let resize;
+window.addEventListener('resize',()=>{cancelAnimationFrame(resize);resize=requestAnimationFrame(draw);});
+</script>
+</body>
+</html>
