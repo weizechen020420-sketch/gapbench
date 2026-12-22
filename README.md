@@ -1,6 +1,8 @@
 # GapBench · Sensor forecasts during outages
 
-**Which estimate could you actually make before the next reading arrives?** GapBench hides consecutive days from a measured CO₂ series and scores only the last day of each gap. A linear interpolation through the next known value looks excellent. That value arrives too late for a real-time estimate.
+For a one-day gap in daily CO₂ readings, ridge regression gave the lowest average error of the three live methods. For three or seven days, the median of the last seven observations worked better.
+
+GapBench scores the last day of each simulated outage. Interpolation gets a lower error at every gap length, but it needs a reading taken after service resumes. The table keeps it in a separate column for retrospective comparison.
 
 [Explore 580 cases](https://weizechen020420-sketch.github.io/gapbench/) · [Public data and attribution](DATA.md) · [Model equations](models.md) · [Evaluation design](evaluation.md) · [Review policy](policy.md)
 
